@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using AbySalto.Mid.Application.Abstractions.Security;
 using AbySalto.Mid.Common;
 using AbySalto.Mid.Infrastructure.Security;
@@ -13,7 +15,10 @@ namespace AbySalto.Mid
     {
         public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration)
         {
-            services.AddControllers();
+            services.AddControllers()
+                // Enums as "asc"/"desc" in JSON and in the Swagger schema, rather than 0/1.
+                .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(
+                    new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
             services.AddOpenApi();
             services.AddEndpointsApiExplorer();
             services.AddSwaggerGen(c =>

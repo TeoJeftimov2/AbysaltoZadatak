@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace AbySalto.Mid.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/basket")]
     public class BasketController : ControllerBase
     {
     }

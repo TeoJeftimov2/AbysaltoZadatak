@@ -1,11 +1,15 @@
+using AbySalto.Mid.Application.Abstractions.Catalog;
 using AbySalto.Mid.Application.Abstractions.Persistence;
 using AbySalto.Mid.Application.Abstractions.Security;
+using AbySalto.Mid.Infrastructure.ExternalServices.DummyJson;
 using AbySalto.Mid.Infrastructure.Persistence;
 using AbySalto.Mid.Infrastructure.Persistence.Repositories;
 using AbySalto.Mid.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Options;
 
 namespace AbySalto.Mid.Infrastructure
 {
@@ -16,11 +20,36 @@ namespace AbySalto.Mid.Infrastructure
             return services
                 .AddDatabase(configuration)
                 .AddSecurity(configuration)
-                .AddServices();
+                .AddServices(configuration);
         }
 
-        private static IServiceCollection AddServices(this IServiceCollection services)
+        private static IServiceCollection AddServices(this IServiceCollection services, IConfiguration configuration)
         {
+            services.AddOptions<DummyJsonOptions>()
+                .Bind(configuration.GetSection(DummyJsonOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+
+            services.AddHttpClient<IProductCatalog, DummyJsonProductCatalog>((sp, client) =>
+                {
+                    var options = sp.GetRequiredService<IOptions<DummyJsonOptions>>().Value;
+                    client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
+                    // Timeouts are enforced by the resilience pipeline below.
+                    client.Timeout = Timeout.InfiniteTimeSpan;
+                })
+                .AddStandardResilienceHandler()
+                .Configure((resilience, sp) =>
+                {
+                    var attempt = TimeSpan.FromSeconds(
+                        sp.GetRequiredService<IOptions<DummyJsonOptions>>().Value.TimeoutSeconds);
+
+                    resilience.AttemptTimeout.Timeout = attempt;
+                    resilience.TotalRequestTimeout.Timeout = attempt * 3;
+                    // The circuit breaker's sampling window must be at least twice the attempt timeout.
+                    resilience.CircuitBreaker.SamplingDuration =
+                        TimeSpan.FromTicks(Math.Max(TimeSpan.FromSeconds(30).Ticks, (attempt * 2).Ticks));
+                });
+
             return services;
         }
 
