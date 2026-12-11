@@ -11,7 +11,7 @@ namespace AbySalto.Mid
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Services
-                .AddPresentation()
+                .AddPresentation(builder.Configuration)
                 .AddApplication()
                 .AddInfrastructure(builder.Configuration);
 
@@ -21,6 +21,9 @@ namespace AbySalto.Mid
             {
                 await app.Services.MigrateDatabaseAsync();
             }
+
+            app.UseExceptionHandler();
+            app.UseStatusCodePages();
 
             if (app.Environment.IsDevelopment())
             {
@@ -35,6 +38,7 @@ namespace AbySalto.Mid
 
             app.UseHttpsRedirection();
 
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllers();
