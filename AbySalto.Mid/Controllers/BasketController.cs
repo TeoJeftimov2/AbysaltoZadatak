@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 
 namespace AbySalto.Mid.Controllers
 {
-    public class BasketController : Controller
+    [ApiController]
+    [Route("api/[controller]")]
+    public class BasketController : ControllerBase
     {
     }
 }

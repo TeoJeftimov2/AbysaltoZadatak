@@ -1,4 +1,3 @@
-
 using AbySalto.Mid.Application;
 using AbySalto.Mid.Infrastructure;
 
@@ -15,9 +14,6 @@ namespace AbySalto.Mid
                 .AddApplication()
                 .AddInfrastructure(builder.Configuration);
 
-            builder.Services.AddControllers();
-            builder.Services.AddOpenApi();
-
             var app = builder.Build();
 
             if (app.Environment.IsDevelopment())
@@ -26,7 +22,7 @@ namespace AbySalto.Mid
                 app.UseSwagger();
                 app.UseSwaggerUI(options =>
                 {
-                    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Desk Link");
+                    options.SwaggerEndpoint("/swagger/v1/swagger.json", "AbySalto Mid API v1");
                     options.RoutePrefix = string.Empty;
                 });
             }
@@ -34,7 +30,6 @@ namespace AbySalto.Mid
             app.UseHttpsRedirection();
 
             app.UseAuthorization();
-
 
             app.MapControllers();
 
