@@ -1,11 +1,12 @@
 using AbySalto.Mid.Application;
 using AbySalto.Mid.Infrastructure;
+using AbySalto.Mid.Infrastructure.Persistence;
 
 namespace AbySalto.Mid
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,11 @@ namespace AbySalto.Mid
                 .AddInfrastructure(builder.Configuration);
 
             var app = builder.Build();
+
+            if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+            {
+                await app.Services.MigrateDatabaseAsync();
+            }
 
             if (app.Environment.IsDevelopment())
             {
@@ -33,7 +39,7 @@ namespace AbySalto.Mid
 
             app.MapControllers();
 
-            app.Run();
+            await app.RunAsync();
         }
     }
 }
