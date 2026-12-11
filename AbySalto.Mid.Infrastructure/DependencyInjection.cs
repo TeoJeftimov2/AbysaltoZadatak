@@ -1,6 +1,7 @@
 using AbySalto.Mid.Application.Abstractions.Catalog;
 using AbySalto.Mid.Application.Abstractions.Persistence;
 using AbySalto.Mid.Application.Abstractions.Security;
+using AbySalto.Mid.Infrastructure.Caching;
 using AbySalto.Mid.Infrastructure.ExternalServices.DummyJson;
 using AbySalto.Mid.Infrastructure.Persistence;
 using AbySalto.Mid.Infrastructure.Persistence.Repositories;
@@ -32,7 +33,7 @@ namespace AbySalto.Mid.Infrastructure
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
 
-            services.AddHttpClient<IProductCatalog, DummyJsonProductCatalog>((sp, client) =>
+            services.AddHttpClient<DummyJsonProductCatalog>((sp, client) =>
                 {
                     var options = sp.GetRequiredService<IOptions<DummyJsonOptions>>().Value;
                     client.BaseAddress = new Uri(options.BaseUrl.TrimEnd('/') + "/");
@@ -51,6 +52,15 @@ namespace AbySalto.Mid.Infrastructure
                     resilience.CircuitBreaker.SamplingDuration =
                         TimeSpan.FromTicks(Math.Max(TimeSpan.FromSeconds(30).Ticks, (attempt * 2).Ticks));
                 });
+
+            // Callers get the DummyJSON client wrapped in a caching decorator.
+            services.AddOptions<ProductCacheOptions>()
+                .Bind(configuration.GetSection(ProductCacheOptions.SectionName))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+            services.AddHybridCache();
+            services.AddTransient<IProductCatalog>(sp => ActivatorUtilities.CreateInstance<CachedProductCatalog>(
+                sp, sp.GetRequiredService<DummyJsonProductCatalog>()));
 
             return services;
         }
