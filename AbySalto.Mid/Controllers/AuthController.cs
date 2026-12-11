@@ -17,7 +17,7 @@ namespace AbySalto.Mid.Controllers
         public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request, CancellationToken cancellationToken)
         {
             var response = await authService.RegisterAsync(request, cancellationToken);
-            return CreatedAtAction(nameof(UsersController.Me), "Users", null, response);
+            return CreatedAtAction(nameof(UsersController.GetCurrentUser), "Users", null, response);
         }
 
         /// <summary>Logs in with username or email and password, and returns an access token.</summary>

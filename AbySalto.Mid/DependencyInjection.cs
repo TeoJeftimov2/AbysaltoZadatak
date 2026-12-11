@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using AbySalto.Mid.Application.Abstractions.Security;
 using AbySalto.Mid.Common;
+using AbySalto.Mid.Common.Swagger;
 using AbySalto.Mid.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -19,11 +20,32 @@ namespace AbySalto.Mid
                 // Enums as "asc"/"desc" in JSON and in the Swagger schema, rather than 0/1.
                 .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(
                     new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
-            services.AddOpenApi();
             services.AddEndpointsApiExplorer();
             services.AddSwaggerGen(c =>
             {
                 c.SwaggerDoc("v1", new OpenApiInfo { Title = "AbySalto", Version = "v1" });
+
+                // Endpoint and DTO descriptions from the /// comments of this project and the Application project.
+                foreach (var assembly in new[] { typeof(Program).Assembly, typeof(Application.DependencyInjection).Assembly })
+                {
+                    var xmlPath = Path.Combine(AppContext.BaseDirectory, $"{assembly.GetName().Name}.xml");
+                    if (File.Exists(xmlPath))
+                        c.IncludeXmlComments(xmlPath, includeControllerXmlComments: true);
+                }
+
+                // Stable operation ids (the action names) give the generated frontend client readable names,
+                // e.g. GetProducts -> useGetProducts.
+                c.CustomOperationIds(api => api.ActionDescriptor.RouteValues["action"]);
+
+                // string stays non-nullable and string? nullable, as declared in C#.
+                c.SupportNonNullableReferenceTypes();
+
+                // ?page=&pageSize= like the JSON bodies (query binding is case-insensitive either way).
+                c.DescribeAllParametersInCamelCase();
+
+                // Swashbuckle ignores validation attributes on record constructor parameters; copy them over.
+                c.SchemaFilter<RecordValidationSchemaFilter>();
+                c.ParameterFilter<RecordValidationParameterFilter>();
 
                 var bearerScheme = new OpenApiSecurityScheme
                 {
@@ -46,6 +68,25 @@ namespace AbySalto.Mid
             services.AddScoped<ICurrentUser, CurrentUser>();
 
             services.AddJwtAuthentication(configuration);
+            services.AddFrontendCors(configuration);
+
+            return services;
+        }
+
+        public const string FrontendCorsPolicy = "Frontend";
+
+        /// <summary>
+        /// Lets the browser frontend (e.g. the Vite dev server) call the API from the origins in Cors:AllowedOrigins.
+        /// No credentials are needed: the JWT travels in the Authorization header, not in a cookie.
+        /// </summary>
+        private static IServiceCollection AddFrontendCors(this IServiceCollection services, IConfiguration configuration)
+        {
+            var origins = configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
+            services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy => policy
+                .WithOrigins(origins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()));
 
             return services;
         }

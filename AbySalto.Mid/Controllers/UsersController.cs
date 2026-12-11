@@ -15,7 +15,7 @@ namespace AbySalto.Mid.Controllers
         [HttpGet("me")]
         [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
-        public async Task<ActionResult<UserDto>> Me(CancellationToken cancellationToken)
+        public async Task<ActionResult<UserDto>> GetCurrentUser(CancellationToken cancellationToken)
         {
             return Ok(await authService.GetCurrentUserAsync(cancellationToken));
         }

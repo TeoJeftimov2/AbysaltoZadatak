@@ -3,12 +3,37 @@
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <!-- XML docs feed the Swagger descriptions; CS1591 (undocumented public member) is not worth enforcing. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!--
+    SPA proxy (Development only, enabled by ASPNETCORE_HOSTINGSTARTUPASSEMBLIES in launchSettings.json): when the
+    API starts, it runs the Vite dev server unless it is already up, and sends the browser to it.
+  -->
+  <PropertyGroup>
+    <SpaRoot>..\AbySalto.Mid.Client\</SpaRoot>
+    <SpaProxyServerUrl>https://localhost:5173</SpaProxyServerUrl>
+    <SpaProxyLaunchCommand>npm run dev</SpaProxyLaunchCommand>
+  </PropertyGroup>
+
+  <!-- On a fresh clone, install the client's npm packages before the first Debug build. -->
+  <Target Name="EnsureClientPackages" BeforeTargets="Build"
+          Condition="'$(Configuration)' == 'Debug' And !Exists('$(SpaRoot)node_modules')">
+    <Exec Command="node --version" ContinueOnError="true">
+      <Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
+    </Exec>
+    <Error Condition="'$(NodeExitCode)' != '0'"
+           Text="Node.js is required to run the client (AbySalto.Mid.Client). Install it from https://nodejs.org and build again." />
+    <Message Importance="high" Text="Installing npm packages for AbySalto.Mid.Client..." />
+    <Exec Command="npm install" WorkingDirectory="$(SpaRoot)" />
+  </Target>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.10" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="9.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.SpaProxy" Version="9.0.10" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.10">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>

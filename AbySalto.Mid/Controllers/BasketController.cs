@@ -34,7 +34,7 @@ namespace AbySalto.Mid.Controllers
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-        public async Task<ActionResult<BasketDto>> AddItem(AddBasketItemRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult<BasketDto>> AddBasketItem(AddBasketItemRequest request, CancellationToken cancellationToken)
         {
             return Ok(await basketService.AddItemAsync(request, cancellationToken));
         }
@@ -50,7 +50,7 @@ namespace AbySalto.Mid.Controllers
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
         [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-        public async Task<ActionResult<BasketDto>> RemoveItem(
+        public async Task<ActionResult<BasketDto>> RemoveBasketItem(
             int productId,
             [FromQuery, Range(1, Basket.MaxQuantityPerItem)] int? quantity,
             CancellationToken cancellationToken)

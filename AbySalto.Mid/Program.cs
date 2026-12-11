@@ -27,16 +27,22 @@ namespace AbySalto.Mid
 
             if (app.Environment.IsDevelopment())
             {
-                app.MapOpenApi();
                 app.UseSwagger();
                 app.UseSwaggerUI(options =>
                 {
                     options.SwaggerEndpoint("/swagger/v1/swagger.json", "AbySalto Mid API v1");
-                    options.RoutePrefix = string.Empty;
+                    // At /swagger, so the site root is free for the SPA proxy to send the browser to the client.
+                    options.RoutePrefix = "swagger";
                 });
             }
 
-            app.UseHttpsRedirection();
+            // Not in Development: the Vite dev server proxies /api to the API over plain HTTP. A redirect to the
+            // https port sends the browser to another origin, and browsers drop the Authorization header when
+            // following such a redirect, so every authenticated request would arrive without its token.
+            if (!app.Environment.IsDevelopment())
+                app.UseHttpsRedirection();
+
+            app.UseCors(DependencyInjection.FrontendCorsPolicy);
 
             app.UseAuthentication();
             app.UseAuthorization();
