@@ -6,6 +6,8 @@ using AbySalto.Mid.Infrastructure.Persistence;
 using AbySalto.Mid.Infrastructure.Persistence.Repositories;
 using AbySalto.Mid.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
@@ -58,12 +60,18 @@ namespace AbySalto.Mid.Infrastructure
             var connectionString = configuration.GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-            services.AddDbContext<AppDbContext>(options =>
-                options.UseSqlServer(connectionString, sql =>
-                    sql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)));
+            services.AddDbContext<AppDbContext>(options => options
+                .UseSqlServer(connectionString, sql =>
+                    sql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
+                // EF logs every failed SaveChanges as an error, including unique-key violations we translate to
+                // ConflictException and handle. Failures nobody handles are still logged by the global
+                // exception handler as 500s.
+                .ConfigureWarnings(w => w.Log((CoreEventId.SaveChangesFailed, LogLevel.Debug))));
 
             services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
             services.AddScoped<IUserRepository, UserRepository>();
+            services.AddScoped<IFavoriteRepository, FavoriteRepository>();
+            services.AddScoped<IBasketRepository, BasketRepository>();
 
             return services;
         }

@@ -10,7 +10,8 @@ public abstract class AppException(string message, Exception? innerException = n
 public class NotFoundException(string message) : AppException(message);
 
 /// <summary>The request conflicts with existing state, e.g. a duplicate username (409).</summary>
-public class ConflictException(string message) : AppException(message);
+public class ConflictException(string message, Exception? innerException = null)
+    : AppException(message, innerException);
 
 /// <summary>The caller is not authenticated or supplied invalid credentials (401).</summary>
 public class UnauthorizedException(string message) : AppException(message);

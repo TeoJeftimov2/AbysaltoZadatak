@@ -7,6 +7,9 @@ namespace AbySalto.Mid.Domain.Entities;
 /// </summary>
 public class Basket
 {
+    /// <summary>Upper bound on the quantity of a single product in the basket.</summary>
+    public const int MaxQuantityPerItem = 100;
+
     private readonly List<BasketItem> _items = new();
 
     public int Id { get; private set; }
@@ -31,6 +34,9 @@ public class Basket
             throw new DomainException("Quantity must be greater than zero.");
 
         var existing = _items.FirstOrDefault(i => i.ProductId == productId);
+        if ((long)(existing?.Quantity ?? 0) + quantity > MaxQuantityPerItem)
+            throw new DomainException($"A basket can hold at most {MaxQuantityPerItem} units of one product.");
+
         if (existing is null)
             _items.Add(new BasketItem(productId, quantity));
         else
