@@ -1,5 +1,95 @@
 # AbySalto Mid
 
+A .NET 9 Web API for users, products, favourites and a basket, with products coming from
+[DummyJSON](https://dummyjson.com), and a React client.
+
+## API
+
+### Prerequisites
+
+- [.NET 9 SDK](https://dotnet.microsoft.com/download) (a newer SDK works too; the projects target `net9.0`)
+- SQL Server, any edition. The Development settings expect a local SQL Server Express instance
+  (`localhost\SQLEXPRESS`) with Windows authentication; see [Database](#database) to use another one.
+- [Node.js](https://nodejs.org) (LTS). The client needs it, and a Debug build of the API installs the client's npm
+  packages (see [Client](#client-abysaltomidclient)).
+- A trusted HTTPS development certificate, for the `https` launch profile and the client's dev server:
+
+  ```bash
+  dotnet dev-certs https --trust
+  ```
+
+### Database
+
+The connection string is `ConnectionStrings:DefaultConnection` in `AbySalto.Mid/appsettings.Development.json`:
+
+```
+Server=localhost\SQLEXPRESS;Database=AbySalto;Trusted_Connection=True;TrustServerCertificate=true;
+```
+
+To use another server without editing the file, set it as an environment variable before starting the API:
+
+```powershell
+# PowerShell
+$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=AbySalto;User Id=sa;Password=<password>;TrustServerCertificate=true;"
+```
+
+```bash
+# bash
+export ConnectionStrings__DefaultConnection="Server=localhost,1433;Database=AbySalto;User Id=sa;Password=<password>;TrustServerCertificate=true;"
+```
+
+**Schema:** in Development the API applies the EF Core migrations when it starts (`Database:MigrateOnStartup` is
+`true` in `appsettings.Development.json`) and creates the `AbySalto` database if it doesn't exist; nothing to run
+by hand. To apply them manually instead (for example with `MigrateOnStartup` off), from the repository root:
+
+```bash
+dotnet tool install --global dotnet-ef   # once
+dotnet ef database update --project AbySalto.Mid.Infrastructure --startup-project AbySalto.Mid
+```
+
+### Run
+
+From the repository root:
+
+```bash
+dotnet run --project AbySalto.Mid --launch-profile http    # or --launch-profile https
+```
+
+Or open `AbySalto.Mid.sln` in Visual Studio / Rider and start the `http` or `https` profile of
+`AbySalto.Mid.WebApi`.
+
+| | `http` profile | `https` profile |
+|---|---|---|
+| API | http://localhost:5269 | https://localhost:7221 and http://localhost:5269 |
+| Swagger UI | http://localhost:5269/swagger | https://localhost:7221/swagger |
+
+Both profiles run in the Development environment, open Swagger UI in the browser, and also start the client at
+https://localhost:5173 (see [Client](#client-abysaltomidclient)).
+
+### Configuration outside Development
+
+`appsettings.json` holds the settings shared by all environments; Development adds the connection string, a JWT
+signing key and automatic migrations. In any other environment (e.g. `ASPNETCORE_ENVIRONMENT=Production`):
+
+- **`Jwt__SecretKey` must be set**, at least 32 characters. Without it the API refuses to start, rather than
+  issuing tokens signed with a known key.
+- **`ConnectionStrings__DefaultConnection` must be set.**
+- Migrations are not applied automatically (`Database:MigrateOnStartup` is `false`): run
+  `dotnet ef database update` as above, or set `Database__MigrateOnStartup=true`.
+- Swagger UI is not served, and HTTP requests are redirected to HTTPS.
+- To let a browser client on another origin call the API, list it in `Cors__AllowedOrigins__0`
+  (`__1`, … for more).
+
+Other settings, with their defaults from `appsettings.json`:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `Jwt:Issuer`, `Jwt:Audience` | `AbySalto.Mid`, `AbySalto.Mid.Client` | Token issuer and audience |
+| `Jwt:ExpiryMinutes` | `60` | How long an access token is valid |
+| `DummyJson:BaseUrl` | `https://dummyjson.com/` | Product catalog API |
+| `DummyJson:TimeoutSeconds` | `10` | Timeout per attempt to DummyJSON (the whole request, with retries, gets three times this) |
+| `ProductCache:ExpirationMinutes` | `10` | How long products and product lists are cached |
+
 ## Client (AbySalto.Mid.Client)
 
 React 19 + TypeScript, built with Vite. TanStack Router (file-based routes) and TanStack Query; the API client
